@@ -17,11 +17,12 @@ const { SixMClient, fetchServerList } = require('./netClient');
 const { SAMPLE_SERVERS } = require('./servers');
 
 async function listServers(masterUrl) {
+  if (!masterUrl) return { source: 'none', servers: [] };
   try {
     const servers = await fetchServerList(masterUrl);
     return { source: 'master', servers: servers.map(normalize) };
   } catch (err) {
-    return { source: 'sample', error: err.message, servers: SAMPLE_SERVERS };
+    return { source: 'offline', error: err.message, servers: [] };
   }
 }
 

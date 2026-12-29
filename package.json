@@ -3,20 +3,29 @@
     "appId": "com.l3m75.sixm.launcher",
     "files": [
       "src/**/*",
+      "build/icon.png",
       "package.json"
     ],
     "nsis": {
-      "allowToChangeInstallationDirectory": true,
       "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
       "shortcutName": "SixM",
-      "artifactName": "SixM-Setup.${ext}"
+      "artifactName": "SixM-Setup.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
     },
     "productName": "SixM",
     "win": {
       "target": [
-        "zip",
-        "nsis"
+        "nsis",
+        "zip"
       ],
+      "icon": "build/icon.ico",
       "legalTrademarks": "SixM"
     },
     "copyright": "Copyright \u00a9 2026 L3M-75",
@@ -31,14 +40,15 @@
   "name": "sixm-launcher",
   "scripts": {
     "dev": "node scripts/dev-server.js",
-    "dist:win": "electron-builder --win zip nsis",
+    "dist:win": "node scripts/make-icon.js && electron-builder --win nsis zip",
     "start": "electron .",
     "test": "node scripts/run-tests.js",
     "make-update": "node scripts/make-update.js",
     "bootstrapper": "node scripts/bootstrapper.js",
-    "dist:win:dir": "electron-builder --win dir"
+    "dist:win:dir": "electron-builder --win dir",
+    "make-icon": "node scripts/make-icon.js"
   },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": "L3M-75",
   "homepage": "https://l3m-75.github.io/sixm/",
   "license": "GPL-3.0-only",

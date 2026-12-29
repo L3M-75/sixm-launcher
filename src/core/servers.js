@@ -8,17 +8,18 @@
 'use strict';
 /**
  * Server-browser logic for 6M (phase 1).
- * Ships with clearly-labeled SAMPLE entries so the UI can be exercised;
+ * Ships with clearly-labeled SAMPLE entries (no fake player counts/ping)
+ * so the UI can be exercised; hidden unless the user enables them.
  * real server discovery arrives with the phase-2 networking layer.
  * Users can add their own servers / direct-connect, which persist in config.
  */
 
 const SAMPLE_SERVERS = Object.freeze([
-  { id: 'sample-1', name: '[SAMPLE] 6M City RP — Downtown', host: '127.0.0.1', port: 30120, mode: 'roleplay', players: 142, maxPlayers: 256, ping: 18, tags: ['rp', 'economy', 'jobs'], sample: true },
-  { id: 'sample-2', name: '[SAMPLE] 6M Racing League', host: '127.0.0.1', port: 30121, mode: 'racing', players: 37, maxPlayers: 64, ping: 24, tags: ['racing', 'time-trial'], sample: true },
-  { id: 'sample-3', name: '[SAMPLE] 6M Drift Zone', host: '127.0.0.1', port: 30122, mode: 'drift', players: 58, maxPlayers: 128, ping: 31, tags: ['drift', 'freeroam'], sample: true },
-  { id: 'sample-4', name: '[SAMPLE] 6M Freeroam Sandbox', host: '127.0.0.1', port: 30123, mode: 'freeroam', players: 12, maxPlayers: 64, ping: 12, tags: ['freeroam', 'stunts'], sample: true },
-  { id: 'sample-5', name: '[SAMPLE] 6M Hardcore RP — Whitelist', host: '127.0.0.1', port: 30124, mode: 'roleplay', players: 201, maxPlayers: 256, ping: 45, tags: ['rp', 'whitelist', 'serious'], sample: true, allowlist: true },
+  { id: 'sample-1', name: '[SAMPLE] 6M City RP — Downtown', host: '127.0.0.1', port: 30120, mode: 'roleplay', players: null, maxPlayers: 256, ping: null, tags: ['rp', 'economy', 'jobs'], sample: true },
+  { id: 'sample-2', name: '[SAMPLE] 6M Racing League', host: '127.0.0.1', port: 30121, mode: 'racing', players: null, maxPlayers: 64, ping: null, tags: ['racing', 'time-trial'], sample: true },
+  { id: 'sample-3', name: '[SAMPLE] 6M Drift Zone', host: '127.0.0.1', port: 30122, mode: 'drift', players: null, maxPlayers: 128, ping: null, tags: ['drift', 'freeroam'], sample: true },
+  { id: 'sample-4', name: '[SAMPLE] 6M Freeroam Sandbox', host: '127.0.0.1', port: 30123, mode: 'freeroam', players: null, maxPlayers: 64, ping: null, tags: ['freeroam', 'stunts'], sample: true },
+  { id: 'sample-5', name: '[SAMPLE] 6M Hardcore RP — Whitelist', host: '127.0.0.1', port: 30124, mode: 'roleplay', players: null, maxPlayers: 256, ping: null, tags: ['rp', 'whitelist', 'serious'], sample: true, allowlist: true },
 ]);
 
 const MODES = ['all', 'favorites', 'allowlist', 'roleplay', 'racing', 'drift', 'freeroam'];
@@ -38,8 +39,8 @@ function filterServers(servers, opts = {}) {
     if (mode === 'favorites' && !favSet.has(s.id)) return false;
     if ((mode === 'allowlist' || allowlistOnly) && !s.allowlist) return false;
     if (mode !== 'all' && mode !== 'favorites' && mode !== 'allowlist' && s.mode !== mode) return false;
-    if (hideFull && s.players >= s.maxPlayers) return false;
-    if (hideEmpty && s.players <= 0) return false;
+    if (hideFull && s.players != null && s.players >= s.maxPlayers) return false;
+    if (hideEmpty && s.players != null && s.players <= 0) return false;
     if (q) {
       const hay = (s.name + ' ' + s.host + ' ' + (s.tags || []).join(' ')).toLowerCase();
       if (!hay.includes(q)) return false;
@@ -48,8 +49,8 @@ function filterServers(servers, opts = {}) {
   });
 
   const by = {
-    players: (a, b) => b.players - a.players,
-    ping: (a, b) => a.ping - b.ping,
+    players: (a, b) => (b.players ?? -1) - (a.players ?? -1),
+    ping: (a, b) => (a.ping ?? 9999) - (b.ping ?? 9999),
     name: (a, b) => a.name.localeCompare(b.name),
   };
   out = out.slice().sort(by[sort] || by.players);

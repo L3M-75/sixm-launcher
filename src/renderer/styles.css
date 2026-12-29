@@ -115,3 +115,7 @@ input[type=range] { width: 100%; accent-color: var(--red); }
 .tag.allowlist { color: #ffb340; border-color: rgba(255,179,64,.5); }
 #connecting .btn.wide { display: block; text-align: center; text-decoration: none; }
 #conn-queue { color: var(--red); margin: 10px 0; }
+
+/* v0.1.2 host console + create card */
+.console{background:#0d0d10;border:1px solid #26262c;border-radius:8px;padding:10px;height:180px;overflow-y:auto;font-family:Consolas,monospace;font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;margin-bottom:8px}
+.create-card{border-color:#e10600;box-shadow:0 0 0 1px rgba(225,6,0,.35),0 8px 30px rgba(225,6,0,.12)}

@@ -101,3 +101,13 @@ The SixM name and branding are not covered by the code license.
 
 Bundled runtime components (Electron/Chromium, Node.js) remain under their
 own open-source licenses.
+
+
+## Host your own server (v0.1.2+)
+
+Open the **Host Server** tab in the launcher: name your server, set max
+players/port, optionally enable allowlist, and press **Start server**.
+Friends join with the LAN address shown (same Wi-Fi) or your public
+IP:port after forwarding the TCP port on your router. Live players,
+chat and a server console are built in. A 24/7 public master list +
+official main server needs VPS hosting (deploy pack in the platform repo).

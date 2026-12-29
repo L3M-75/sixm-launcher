@@ -116,10 +116,13 @@ test('session surfaces allowlist rejection with invite for the connecting screen
   } finally { server.close(); }
 });
 
-test('listServers normalize keeps allowlist + queue from master entries', async () => {
-  // listServers falls back to samples when master is unreachable; the
-  // sample whitelist entry must carry the badge flag through that path.
+test('listServers is honest when master is unreachable (no fake samples)', async () => {
   const res = await listServers('http://127.0.0.1:1');
-  assert.equal(res.source, 'sample');
-  assert.ok(res.servers.some((s) => s.allowlist === true));
+  assert.equal(res.source, 'offline');
+  assert.deepEqual(res.servers, []);
+  const none = await listServers('');
+  assert.equal(none.source, 'none');
+  // SAMPLE placeholders carry no fake player counts or ping.
+  assert.ok(SAMPLE_SERVERS.every((s) => s.players === null && s.ping === null));
+  assert.ok(SAMPLE_SERVERS.some((s) => s.allowlist === true));
 });

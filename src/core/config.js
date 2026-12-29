@@ -27,9 +27,12 @@ const DEFAULT_CONFIG = Object.freeze({
     language: 'en', // en | ar
   },
   favorites: [], // server ids
+  history: [], // recently connected {id,name,host,port,at} (max 20)
+  showSamples: false, // SAMPLE placeholder servers hidden by default
+  host: { name: 'My SixM Server', maxPlayers: 32, port: 30120, mode: 'freeroam', allowlist: false },
   customServers: [], // {id,name,host,port,mode,players,maxPlayers,ping,tags}
   lastServerId: null,
-  masterUrl: 'http://127.0.0.1:30110', // 6M master server (live server list)
+  masterUrl: '', // public master list URL (empty = none yet; set in Settings)
   updateUrl: 'http://127.0.0.1:30111', // SixM update service (static manifest host)
   updateChannel: 'stable', // stable | canary
   autoUpdate: true, // check + apply on launch, FiveM-style
@@ -53,7 +56,19 @@ function mergeConfig(stored) {
   if (typeof stored.lastServerId === 'string' || stored.lastServerId === null) {
     out.lastServerId = stored.lastServerId;
   }
-  if (typeof stored.masterUrl === 'string' && stored.masterUrl) out.masterUrl = stored.masterUrl;
+  if (typeof stored.masterUrl === 'string') out.masterUrl = stored.masterUrl.trim();
+  if (typeof stored.showSamples === 'boolean') out.showSamples = stored.showSamples;
+  if (Array.isArray(stored.history)) {
+    out.history = stored.history.filter((h) => isPlainObject(h) &&
+      typeof h.host === 'string' && Number.isFinite(Number(h.port))).slice(0, 20);
+  }
+  if (isPlainObject(stored.host)) {
+    if (typeof stored.host.name === 'string' && stored.host.name.trim()) out.host.name = stored.host.name.trim().slice(0, 64);
+    if (Number.isFinite(Number(stored.host.maxPlayers))) out.host.maxPlayers = Math.max(2, Math.min(256, Number(stored.host.maxPlayers)));
+    if (Number.isFinite(Number(stored.host.port))) out.host.port = Math.max(1024, Math.min(65535, Number(stored.host.port)));
+    if (['roleplay','racing','drift','freeroam'].includes(stored.host.mode)) out.host.mode = stored.host.mode;
+    if (typeof stored.host.allowlist === 'boolean') out.host.allowlist = stored.host.allowlist;
+  }
   if (typeof stored.updateUrl === 'string' && stored.updateUrl) out.updateUrl = stored.updateUrl;
   if (['stable', 'canary'].includes(stored.updateChannel)) out.updateChannel = stored.updateChannel;
   if (typeof stored.autoUpdate === 'boolean') out.autoUpdate = stored.autoUpdate;

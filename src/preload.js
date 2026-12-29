@@ -26,4 +26,8 @@ contextBridge.exposeInMainWorld('sixm', {
   applyUpdate: () => ipcRenderer.invoke('update:apply'),
   rollbackUpdate: () => ipcRenderer.invoke('update:rollback'),
   restartApp: () => ipcRenderer.invoke('app:restart'),
+  hostStart: (opts) => ipcRenderer.invoke('host:start', opts),
+  hostStop: () => ipcRenderer.invoke('host:stop'),
+  hostStatus: () => ipcRenderer.invoke('host:status'),
+  hostCommand: (line) => ipcRenderer.invoke('host:command', line),
 });

@@ -21,9 +21,15 @@ const { SAMPLE_SERVERS, parseDirectConnect, makeCustomServer } = require('./core
 const { listServers, LauncherSession } = require('./core/session');
 const { UpdateService, defaultInstallDir } = require('./core/updateService');
 const { discoverGame, sharedConfigPath } = require('./core/discovery');
+const { HostManager } = require('./core/hostServer');
 
 let session = null;
 let updates = null;
+let host = null;
+function hostManager() {
+  if (!host) host = new HostManager({ baseDir: app.getPath('userData') });
+  return host;
+}
 function services() {
   if (!session) {
     session = new LauncherSession({ cacheDir: path.join(app.getPath('userData'), 'cache') });
@@ -88,12 +94,13 @@ function discoverAndApply() {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: 1440,
+    height: 900,
     minWidth: 1024,
     minHeight: 640,
     backgroundColor: '#0a0a0b',
-    title: '6M',
+    title: 'SixM',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -101,6 +108,7 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+  win.maximize();
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 
@@ -124,6 +132,13 @@ app.whenReady().then(() => {
   });
   ipcMain.handle('server:disconnect', () => { services().session.disconnect(); return { ok: true }; });
   ipcMain.handle('server:session', () => services().session.status());
+  // Host-a-server mode (bundled server core, runs on this PC).
+  ipcMain.handle('host:start', (_e, opts) => hostManager().start({
+    ...opts, masterUrl: loadConfig().masterUrl,
+  }));
+  ipcMain.handle('host:stop', () => hostManager().stop());
+  ipcMain.handle('host:status', () => hostManager().status());
+  ipcMain.handle('host:command', (_e, line) => hostManager().command(line));
 
   ipcMain.handle('folder:pick', async () => {
     const res = await dialog.showOpenDialog({
@@ -180,6 +195,7 @@ app.whenReady().then(() => {
   });
 });
 
-app.on('window-all-closed', () => {
+app.on('window-all-closed', async () => {
+  if (host) await host.stop().catch(() => {});
   if (process.platform !== 'darwin') app.quit();
 });

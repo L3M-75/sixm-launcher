@@ -27,6 +27,10 @@ const httpApi = {
   applyUpdate: () => fetch('/api/update/apply', { method: 'POST', body: '{}' }).then((r) => r.json()),
   rollbackUpdate: () => fetch('/api/update/rollback', { method: 'POST', body: '{}' }).then((r) => r.json()),
   restartApp: () => fetch('/api/restart', { method: 'POST', body: '{}' }).then((r) => r.json()),
+  hostStart: async () => ({ ok: false, error: 'Hosting needs the desktop app.' }),
+  hostStop: async () => ({ ok: true }),
+  hostStatus: async () => ({ running: false, logs: [], chat: [] }),
+  hostCommand: async () => ({ ok: false, error: 'Hosting needs the desktop app.' }),
 };
 const api = window.sixm || httpApi;
 const $ = (id) => document.getElementById(id);
@@ -51,7 +55,28 @@ function persist() {
 
 function allServers() {
   const customIds = new Set(config.customServers.map((s) => s.id));
-  return [...config.customServers, ...sampleServers.filter((s) => !customIds.has(s.id))];
+  const listed = sampleServers.filter((s) => !customIds.has(s.id) &&
+    (config.showSamples || !s.sample));
+  return [...config.customServers, ...listed];
+}
+function serverRow(s) {
+  return '<div class="dl-row"><span>' + escapeHtml(s.name) + '</span>' +
+    '<span class="muted">' + (s.players == null ? 'SAMPLE' : s.players + '/' + s.maxPlayers) +
+    ' · ' + escapeHtml(s.host) + ':' + s.port + '</span></div>';
+}
+function renderHome() {
+  const real = allServers().filter((s) => !s.sample);
+  const top = real.slice().sort((a, b) => (b.players ?? 0) - (a.players ?? 0)).slice(0, 5);
+  $('home-top').innerHTML = top.length ? top.map(serverRow).join('')
+    : '<p class="muted">No live servers yet — host your own or direct-connect.</p>';
+  $('home-history').innerHTML = (config.history && config.history.length)
+    ? config.history.slice(0, 5).map((h) =>
+        '<div class="dl-row"><span>' + escapeHtml(h.name) + '</span><span class="muted">' +
+        escapeHtml(h.host) + ':' + h.port + '</span></div>').join('')
+    : '<p class="muted">Nothing yet.</p>';
+  const favs = allServers().filter((s) => config.favorites.includes(s.id));
+  $('home-favs').innerHTML = favs.length ? favs.map(serverRow).join('')
+    : '<p class="muted">Star a server to pin it here.</p>';
 }
 function selectedServer() {
   return allServers().find((s) => s.id === config.lastServerId) || null;
@@ -131,8 +156,11 @@ async function refreshServerList() {
     listSource = res.source;
     sampleServers = res.servers;
   } catch {
-    listSource = 'sample';
-    sampleServers = await api.sampleServers();
+    listSource = 'offline';
+    sampleServers = config && config.showSamples ? await api.sampleServers() : [];
+  }
+  if (listSource !== 'master' && config && config.showSamples && !sampleServers.length) {
+    sampleServers = await api.sampleServers().catch(() => []);
   }
 }
 
@@ -276,6 +304,7 @@ function renderAll() {
     ? 'Selected server: ' + sel.name + ' (' + sel.host + ':' + sel.port + ')'
     : 'No server selected — pick one from Servers, or just launch the game.';
   renderServers();
+  renderHome();
   renderSettings();
   renderProfile();
 }
@@ -302,10 +331,10 @@ function filteredServers() {
 
 function renderServers() {
   const list = filteredServers();
-  $('srv-count').textContent = list.length + ' server(s)' + (listSource === 'master' ? ' — live from master' : ' — SAMPLE list (master unreachable; run: npm run demo in 6m-platform)');
+  $('srv-count').textContent = list.length + ' server(s)' + (listSource === 'master' ? ' — live from master list' : listSource === 'offline' ? ' — master list unreachable' : ' — no public master list configured yet (Settings)');
   $('srv-list').innerHTML = list.map((s) => {
     const fav = config.favorites.includes(s.id);
-    const pct = s.maxPlayers ? Math.min(100, Math.round((s.players / s.maxPlayers) * 100)) : 0;
+    const pct = s.players != null && s.maxPlayers ? Math.min(100, Math.round((s.players / s.maxPlayers) * 100)) : 0;
     return '<div class="srv' + (s.id === config.lastServerId ? ' selected' : '') + '" data-id="' + s.id + '">' +
       '<button class="star' + (fav ? ' fav' : '') + '" data-fav="' + s.id + '" title="Favorite">★</button>' +
       '<div class="info"><div class="name">' + escapeHtml(s.name) + '</div>' +
@@ -314,7 +343,7 @@ function renderServers() {
       (s.queue ? '<span class="tag">Queue: ' + s.queue + '</span>' : '') +
       (s.tags || []).map((t) => '<span class="tag">' + escapeHtml(t) + '</span>').join('') +
       s.host + ':' + s.port + '</div></div>' +
-      '<div class="players"><div>' + s.players + ' / ' + s.maxPlayers + '</div>' +
+       '<div class="players"><div>' + (s.players == null ? 'SAMPLE' : s.players + ' / ' + s.maxPlayers) + '</div>' +
       '<div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
       '<div class="ping">' + (s.ping ? s.ping + ' ms' : '—') + '</div>' +
       '<button class="btn primary" data-connect="' + s.id + '">Connect</button></div>';
@@ -340,6 +369,8 @@ function renderSettings() {
   $('set-language').value = st.language;
   $('set-channel').value = config.updateChannel || 'stable';
   $('set-autoupdate').checked = config.autoUpdate !== false;
+  $('set-masterurl').value = config.masterUrl || '';
+  $('srv-samples').checked = !!config.showSamples;
 }
 
 function renderProfile() {
@@ -370,7 +401,7 @@ async function connectToSelected(statusId) {
   const sel = selectedServer();
   if (!sel) { setStatus(statusId, 'Select a server first.', 'err'); return false; }
   if (sel.sample) {
-    setStatus(statusId, 'This is a SAMPLE entry — start the sandbox (npm run demo in 6m-platform) or direct-connect to a real server.', 'warn');
+    setStatus(statusId, 'This is a SAMPLE placeholder — host your own server (Host Server tab) or direct-connect to a real one.', 'warn');
     return false;
   }
   setStatus(statusId, 'Connecting to ' + sel.name + '…');
@@ -383,6 +414,9 @@ async function connectToSelected(statusId) {
     clearInterval(poll);
   }
   if (res.ok) {
+    config.history = [{ id: sel.id, name: sel.name, host: sel.host, port: sel.port, at: Date.now() },
+      ...(config.history || []).filter((h) => !(h.host === sel.host && h.port === sel.port))].slice(0, 20);
+    persist();
     hideConnecting();
     setStatus(statusId, '✓ ' + res.message, 'ok');
     await refreshServerList(); renderServers();
@@ -456,6 +490,82 @@ function showRejection(sel, rejection) {
       ? 'Tip: link your Discord ID in Profile, then reconnect.'
       : '', 'warn');
   $('conn-cancel').textContent = 'Close';
+}
+
+/* ---------- Host a server ---------- */
+let hostPoll = null;
+function renderHost(st) {
+  if (!st) return;
+  $('host-start').classList.toggle('hidden', !!st.running);
+  $('host-stop').classList.toggle('hidden', !st.running);
+  $('host-join').classList.toggle('hidden', !st.running);
+  if (st.running) {
+    setStatus('host-status', '✓ "' + st.name + '" is live — ' + st.players.length + '/' +
+      st.maxPlayers + ' players · uptime ' + st.uptimeSec + 's', 'ok');
+    $('host-addresses').innerHTML =
+      '<div class="dl-row"><span>This PC</span><span class="mono">' + st.localAddress + '</span></div>' +
+      st.lanAddresses.map((a) => '<div class="dl-row"><span>Same Wi-Fi / LAN</span><span class="mono">' + a + '</span></div>').join('') +
+      '<p class="muted">Share the LAN address with friends at home, or your public IP:' + st.port +
+      ' after forwarding TCP ' + st.port + ' on your router.</p>';
+    $('host-players').innerHTML = st.players.length
+      ? st.players.map((pl) => '<div class="dl-row"><span>#' + pl.id + ' ' + escapeHtml(pl.name) +
+          '</span><span class="muted">' + (pl.ping || 0) + ' ms</span></div>').join('')
+      : '<p class="muted">No players yet — join it yourself or share the address.</p>';
+  } else {
+    $('host-players').innerHTML = '<p class="muted">Server not running.</p>';
+  }
+  $('host-chat').innerHTML = (st.chat || []).map((c) =>
+    '<div><b>' + escapeHtml(c.from) + ':</b> ' + escapeHtml(c.text) + '</div>').join('');
+  $('host-console').innerHTML = (st.logs || []).map((l) =>
+    '<div>' + escapeHtml(l.text) + '</div>').join('');
+  $('host-console').scrollTop = $('host-console').scrollHeight;
+}
+async function pollHost() { try { renderHost(await api.hostStatus()); } catch { /* best-effort */ } }
+function bindHost() {
+  const h = config.host || {};
+  $('host-name').value = h.name || 'My SixM Server';
+  $('host-max').value = h.maxPlayers || 32;
+  $('host-port').value = h.port || 30120;
+  $('host-mode').value = h.mode || 'freeroam';
+  $('host-allowlist').checked = !!h.allowlist;
+  $('host-start').addEventListener('click', async () => {
+    config.host = { name: $('host-name').value.trim(), maxPlayers: Number($('host-max').value),
+      port: Number($('host-port').value), mode: $('host-mode').value,
+      allowlist: $('host-allowlist').checked };
+    persist();
+    setStatus('host-status', 'Starting server…');
+    const res = await api.hostStart({ ...config.host, announce: $('host-announce').checked });
+    if (res.ok) { renderHost(res.status); }
+    else setStatus('host-status', '✗ ' + res.error, 'err');
+  });
+  $('host-stop').addEventListener('click', async () => {
+    const res = await api.hostStop();
+    renderHost(res.status);
+    setStatus('host-status', 'Server stopped.', 'warn');
+  });
+  $('host-join').addEventListener('click', async () => {
+    const st = await api.hostStatus();
+    if (!st.running) return;
+    await addDirect(st.localAddress, 'host-status');
+    connectToSelected('host-status');
+  });
+  const say = async () => {
+    const text = $('host-say').value.trim(); if (!text) return;
+    $('host-say').value = '';
+    await api.hostCommand('say ' + text); pollHost();
+  };
+  $('host-say-btn').addEventListener('click', say);
+  $('host-say').addEventListener('keydown', (e) => { if (e.key === 'Enter') say(); });
+  const cmd = async () => {
+    const line = $('host-cmd').value.trim(); if (!line) return;
+    $('host-cmd').value = '';
+    await api.hostCommand(line); pollHost();
+  };
+  $('host-cmd-btn').addEventListener('click', cmd);
+  $('host-cmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') cmd(); });
+  clearInterval(hostPoll);
+  hostPoll = setInterval(pollHost, 2000);
+  pollHost();
 }
 
 function bindEvents() {
@@ -590,6 +700,22 @@ function bindEvents() {
   bindSetting('set-mic', 'micEnabled', (el) => el.checked);
   bindSetting('set-ptt', 'pushToTalkKey');
   bindSetting('set-language', 'language');
+
+  $('set-masterurl').addEventListener('change', async (e) => {
+    config.masterUrl = e.target.value.trim();
+    config = await api.saveConfig(config);
+    await refreshServerList(); renderAll();
+    setStatus('set-status', '✓ Master list URL saved', 'ok');
+  });
+  $('srv-samples').addEventListener('change', async (e) => {
+    config.showSamples = e.target.checked;
+    persist();
+    await refreshServerList(); renderAll();
+  });
+  $('home-create').addEventListener('click', () => {
+    document.querySelector('[data-page="host"]').click();
+  });
+  bindHost();
 
   // Connecting screen cancel (also leaves the queue)
   $('conn-cancel').addEventListener('click', async () => {

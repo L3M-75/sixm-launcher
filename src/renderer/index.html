@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>6M</title>
+<title>SixM</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -58,17 +58,18 @@
 <!-- Main shell -->
 <div id="shell" class="shell hidden">
   <aside class="rail">
-    <div class="logo">6<span>M</span></div>
+    <div class="logo">Six<span>M</span></div>
     <nav>
       <button class="nav active" data-page="play">▶&nbsp; Play</button>
       <button class="nav" data-page="servers">☰&nbsp; Servers</button>
+      <button class="nav" data-page="host">🖥&nbsp; Host Server</button>
       <button class="nav" data-page="downloads">⬇&nbsp; Downloads</button>
       <button class="nav" data-page="settings">⚙&nbsp; Settings</button>
       <button class="nav" data-page="profile">👤&nbsp; Profile</button>
     </nav>
     <div class="rail-foot">
       <div id="rail-profile" class="rail-profile"></div>
-      <div class="version">6M Launcher v0.1.0 · prototype</div>
+      <div class="version">SixM Launcher v0.1.2</div>
     </div>
   </aside>
 
@@ -78,7 +79,7 @@
       <h1>Play</h1>
       <div class="hero">
         <div>
-          <div class="hero-title">Jump into 6M</div>
+          <div class="hero-title">Jump into SixM</div>
           <p class="muted" id="play-selected">No server selected — pick one from Servers, or just launch the game.</p>
           <button id="play-btn" class="btn primary huge">▶&nbsp; PLAY</button>
           <div id="play-status" class="status"></div>
@@ -91,6 +92,55 @@
           <div class="row"><input id="quick-ip" type="text" placeholder="host:port" spellcheck="false"><button id="quick-btn" class="btn ghost">Connect</button></div>
           <div id="quick-status" class="status"></div>
         </div>
+      </div>
+    </section>
+
+      <div class="cards">
+        <div class="card"><h3>⭐ Top servers</h3><div id="home-top"><p class="muted">No live servers yet — host your own or direct-connect.</p></div></div>
+        <div class="card"><h3>🕘 Last connected</h3><div id="home-history"><p class="muted">Nothing yet.</p></div></div>
+        <div class="card"><h3>★ Favorites</h3><div id="home-favs"><p class="muted">Star a server to pin it here.</p></div></div>
+        <div class="card create-card"><h3>🖥 Create your own server</h3>
+          <p class="muted">Host a real SixM server from this PC in one click. Friends join with your address — no hosting bill.</p>
+          <button id="home-create" class="btn primary">Create / Host Server</button></div>
+      </div>
+    </section>
+
+    <!-- HOST -->
+    <section id="page-host" class="page">
+      <h1>Host a Server</h1>
+      <p class="muted">Run a real SixM server on this PC. Anyone with SixM can join using the address below (same Wi-Fi/LAN directly; over the internet after you forward the TCP port on your router to this PC).</p>
+      <div class="cards">
+        <div class="card">
+          <h3>Server settings</h3>
+          <label class="field-label">Server name</label>
+          <input id="host-name" type="text" maxlength="64" spellcheck="false">
+          <label class="field-label">Max players</label>
+          <input id="host-max" type="number" min="2" max="256">
+          <label class="field-label">Port (TCP)</label>
+          <input id="host-port" type="number" min="1024" max="65535">
+          <label class="field-label">Mode</label>
+          <select id="host-mode"><option value="freeroam">Freeroam</option><option value="roleplay">Roleplay</option><option value="racing">Racing</option><option value="drift">Drift</option></select>
+          <label class="check"><input type="checkbox" id="host-allowlist"> Allowlist only (manual entries; Discord role gate via server pack)</label>
+          <label class="check"><input type="checkbox" id="host-announce"> Announce to master list (needs master URL in Settings)</label>
+          <div class="row">
+            <button id="host-start" class="btn primary">▶ Start server</button>
+            <button id="host-stop" class="btn ghost hidden">■ Stop</button>
+            <button id="host-join" class="btn ghost hidden">Join my server</button>
+          </div>
+          <div id="host-status" class="status"></div>
+        </div>
+        <div class="card">
+          <h3>How friends join</h3>
+          <div id="host-addresses"><p class="muted">Start the server to get your join addresses.</p></div>
+          <p class="muted">Internet play: forward the TCP port above on your router to this PC, allow SixM through Windows Firewall when asked, then share your public IP + port. A 24/7 public server needs paid hosting (VPS) — see the Create Server page on the website.</p>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card"><h3>Players online</h3><div id="host-players"><p class="muted">Server not running.</p></div></div>
+        <div class="card"><h3>Chat</h3><div id="host-chat" class="console"></div>
+          <div class="row"><input id="host-say" type="text" placeholder="Say something as server…" spellcheck="false"><button id="host-say-btn" class="btn ghost">Send</button></div></div>
+        <div class="card"><h3>Console</h3><div id="host-console" class="console"></div>
+          <div class="row"><input id="host-cmd" type="text" placeholder="help / status / players / kick &lt;id&gt;" spellcheck="false"><button id="host-cmd-btn" class="btn ghost">Run</button></div></div>
       </div>
     </section>
 
@@ -115,6 +165,7 @@
         </select>
         <label class="check"><input type="checkbox" id="srv-hidefull"> Hide full</label>
         <label class="check"><input type="checkbox" id="srv-hideempty"> Hide empty</label>
+        <label class="check"><input type="checkbox" id="srv-samples"> Show SAMPLE placeholders</label>
       </div>
       <div class="toolbar">
         <input id="srv-direct" type="text" placeholder="Direct connect — host:port" spellcheck="false">
@@ -123,7 +174,7 @@
       </div>
       <div id="srv-status" class="status"></div>
       <div id="srv-list" class="srv-list"></div>
-      <p class="fineprint">Entries marked [SAMPLE] are local placeholders for the phase-1 prototype. Real server discovery arrives with phase-2 networking. Servers you add are saved on this PC.</p>
+      <p class="fineprint">Real servers come from the master list (Settings → Master list URL) plus servers you add or host. SAMPLE placeholders are hidden unless enabled and never show fake player counts.</p>
     </section>
 
     <!-- DOWNLOADS -->
@@ -203,6 +254,8 @@
           <label class="field-label">Update channel</label>
           <select id="set-channel"><option value="stable">Stable</option><option value="canary">Canary (early builds)</option></select>
           <label class="check"><input type="checkbox" id="set-autoupdate"> Automatically check &amp; install updates on launch</label>
+          <label class="field-label">Master list URL (public server list)</label>
+          <input id="set-masterurl" type="text" placeholder="https://… (empty = no public list yet)" spellcheck="false">
           <button id="set-check-update" class="btn ghost">Check for updates</button>
           <div id="set-update-status" class="status"></div>
           <p class="muted">Settings save automatically on this PC. Graphics/audio values are stored now and applied by the game client in phase 2.</p>
