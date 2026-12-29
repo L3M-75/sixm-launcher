@@ -33,7 +33,7 @@
     "dev": "node scripts/dev-server.js",
     "dist:win": "electron-builder --win zip nsis",
     "start": "electron .",
-    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test": "node scripts/run-tests.js",
     "make-update": "node scripts/make-update.js",
     "bootstrapper": "node scripts/bootstrapper.js",
     "dist:win:dir": "electron-builder --win dir"
