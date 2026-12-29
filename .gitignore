@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.6m-dev-config.json
+.6m-dev-client/
+.6m-dev-cache/
+*.pem
+.env
+release/
+signed/

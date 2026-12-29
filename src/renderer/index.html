@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>6M</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg"></div>
+
+<!-- First-run setup -->
+<div id="setup" class="setup hidden">
+  <div class="setup-card">
+    <div class="logo big">6<span>M</span></div>
+    <h1>Welcome to 6M</h1>
+    <p class="muted">Select the folder of the game you want to launch. SixM multiplayer servers require a legitimate copy of GTA V, but you can select any game folder — SixM only checks which executables are there and never modifies your game files.</p>
+    <label class="field-label">Game files folder</label>
+    <div class="row">
+      <input id="setup-path" type="text" placeholder="e.g. C:\Program Files\Rockstar Games\Grand Theft Auto V" spellcheck="false">
+      <button id="setup-browse" class="btn ghost">Browse…</button>
+    </div>
+    <label class="field-label hidden" id="setup-exe-label">Main executable</label>
+    <select id="setup-exe" class="hidden"></select>
+    <div id="setup-status" class="status"></div>
+    <button id="setup-continue" class="btn primary wide" disabled>Continue</button>
+    <p class="fineprint">SixM multiplayer servers require GTA V. Other games can be selected and launched, but cannot join SixM servers.</p>
+  </div>
+</div>
+
+<!-- Updating screen (FiveM-style) -->
+<div id="updating" class="setup hidden">
+  <div class="setup-card updating-card">
+    <div class="logo big">Six<span>M</span></div>
+    <h1 id="upd-title">Updating SixM…</h1>
+    <p class="muted" id="upd-file">Checking for updates…</p>
+    <div class="upd-bar"><i id="upd-bar-fill"></i></div>
+    <div class="upd-meta"><span id="upd-pct">0%</span><span id="upd-speed"></span><span id="upd-eta"></span></div>
+    <div id="upd-status" class="status"></div>
+    <button id="upd-restart" class="btn primary wide hidden">Restart SixM</button>
+    <button id="upd-close" class="btn ghost wide hidden">Continue</button>
+  </div>
+</div>
+
+<!-- Connecting screen (allowlist check / queue, FiveM-style) -->
+<div id="connecting" class="setup hidden">
+  <div class="setup-card">
+    <div class="logo big">Six<span>M</span></div>
+    <h1 id="conn-title">Connecting…</h1>
+    <p class="muted" id="conn-message">Checking allowlist…</p>
+    <p class="big-num hidden" id="conn-queue"></p>
+    <div id="conn-status" class="status"></div>
+    <a id="conn-discord" class="btn primary wide hidden" href="#" target="_blank" rel="noopener">Join the Discord to apply</a>
+    <button id="conn-cancel" class="btn ghost wide">Cancel</button>
+  </div>
+</div>
+
+<!-- Main shell -->
+<div id="shell" class="shell hidden">
+  <aside class="rail">
+    <div class="logo">6<span>M</span></div>
+    <nav>
+      <button class="nav active" data-page="play">▶&nbsp; Play</button>
+      <button class="nav" data-page="servers">☰&nbsp; Servers</button>
+      <button class="nav" data-page="downloads">⬇&nbsp; Downloads</button>
+      <button class="nav" data-page="settings">⚙&nbsp; Settings</button>
+      <button class="nav" data-page="profile">👤&nbsp; Profile</button>
+    </nav>
+    <div class="rail-foot">
+      <div id="rail-profile" class="rail-profile"></div>
+      <div class="version">6M Launcher v0.1.0 · prototype</div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <!-- PLAY -->
+    <section id="page-play" class="page active">
+      <h1>Play</h1>
+      <div class="hero">
+        <div>
+          <div class="hero-title">Jump into 6M</div>
+          <p class="muted" id="play-selected">No server selected — pick one from Servers, or just launch the game.</p>
+          <button id="play-btn" class="btn primary huge">▶&nbsp; PLAY</button>
+          <div id="play-status" class="status"></div>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card"><h3>Game folder</h3><p id="play-folder" class="muted mono">—</p><p id="play-folder-state" class="status"></p></div>
+        <div class="card"><h3>What's new</h3><p class="muted" id="whats-new">No updates installed yet.</p></div>
+        <div class="card"><h3>Quick connect</h3>
+          <div class="row"><input id="quick-ip" type="text" placeholder="host:port" spellcheck="false"><button id="quick-btn" class="btn ghost">Connect</button></div>
+          <div id="quick-status" class="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVERS -->
+    <section id="page-servers" class="page">
+      <h1>Servers</h1>
+      <div class="toolbar">
+        <input id="srv-search" type="text" placeholder="Search servers…" spellcheck="false">
+        <div class="chips" id="srv-modes">
+          <button class="chip active" data-mode="all">All</button>
+          <button class="chip" data-mode="favorites">★ Favorites</button>
+          <button class="chip" data-mode="allowlist">🔒 Allowlist</button>
+          <button class="chip" data-mode="roleplay">Roleplay</button>
+          <button class="chip" data-mode="racing">Racing</button>
+          <button class="chip" data-mode="drift">Drift</button>
+          <button class="chip" data-mode="freeroam">Freeroam</button>
+        </div>
+        <select id="srv-sort">
+          <option value="players">Most players</option>
+          <option value="ping">Lowest ping</option>
+          <option value="name">Name A–Z</option>
+        </select>
+        <label class="check"><input type="checkbox" id="srv-hidefull"> Hide full</label>
+        <label class="check"><input type="checkbox" id="srv-hideempty"> Hide empty</label>
+      </div>
+      <div class="toolbar">
+        <input id="srv-direct" type="text" placeholder="Direct connect — host:port" spellcheck="false">
+        <button id="srv-direct-btn" class="btn ghost">Add &amp; select</button>
+        <span id="srv-count" class="muted"></span>
+      </div>
+      <div id="srv-status" class="status"></div>
+      <div id="srv-list" class="srv-list"></div>
+      <p class="fineprint">Entries marked [SAMPLE] are local placeholders for the phase-1 prototype. Real server discovery arrives with phase-2 networking. Servers you add are saved on this PC.</p>
+    </section>
+
+    <!-- DOWNLOADS -->
+    <section id="page-downloads" class="page">
+      <h1>Downloads &amp; Updates</h1>
+      <div class="card">
+        <h3>SixM Client</h3>
+        <p class="muted">Installed version: <span class="mono" id="dl-version">—</span>
+          · Channel: <span class="mono" id="dl-channel">stable</span>
+          · Last checked: <span id="dl-lastcheck">never</span></p>
+        <div class="row">
+          <button id="dl-check" class="btn ghost">Check for updates</button>
+          <button id="dl-apply" class="btn primary hidden">Download &amp; install update</button>
+          <button id="dl-rollback" class="btn ghost hidden">Roll back</button>
+        </div>
+        <div id="dl-status" class="status"></div>
+        <div class="upd-bar hidden" id="dl-bar"><i id="dl-bar-fill"></i></div>
+        <div class="upd-meta"><span id="dl-progress-text"></span></div>
+      </div>
+      <div class="card">
+        <h3>What's new</h3>
+        <p class="muted" id="dl-notes">Release notes from the latest update appear here.</p>
+      </div>
+      <div class="card">
+        <h3>Update history</h3>
+        <div id="dl-history"><p class="muted">No updates installed yet.</p></div>
+      </div>
+      <div class="card">
+        <h3>Content cache</h3>
+        <p class="muted">Server resources download automatically when you join a server and are cached locally — only changed files download again, like FiveM.</p>
+        <div class="dl-row"><span>Resource cache</span><span class="muted" id="dl-cache">managed automatically</span></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="page-settings" class="page">
+      <h1>Settings</h1>
+      <div class="card">
+        <h3>Game</h3>
+        <label class="field-label">Game files folder</label>
+        <div class="row">
+          <input id="set-folder" type="text" spellcheck="false">
+          <button id="set-browse" class="btn ghost">Browse…</button>
+          <button id="set-validate" class="btn ghost">Validate</button>
+        </div>
+        <label class="field-label hidden" id="set-exe-label">Main executable</label>
+        <select id="set-exe" class="hidden"></select>
+        <div id="set-folder-status" class="status"></div>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h3>Graphics</h3>
+          <label class="field-label">Resolution</label>
+          <select id="set-resolution"><option>1280x720</option><option>1920x1080</option><option>2560x1440</option><option>3840x2160</option></select>
+          <label class="field-label">Quality preset</label>
+          <select id="set-quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select>
+          <label class="field-label">FPS cap (0 = uncapped)</label>
+          <input id="set-fpscap" type="number" min="0" max="360" step="1">
+          <label class="check"><input type="checkbox" id="set-vsync"> VSync</label>
+        </div>
+        <div class="card">
+          <h3>Audio &amp; Voice</h3>
+          <label class="field-label">Master volume <span id="v-master"></span></label>
+          <input id="set-master" type="range" min="0" max="100">
+          <label class="field-label">Music volume <span id="v-music"></span></label>
+          <input id="set-music" type="range" min="0" max="100">
+          <label class="field-label">Voice volume <span id="v-voice"></span></label>
+          <input id="set-voice" type="range" min="0" max="100">
+          <label class="check"><input type="checkbox" id="set-mic"> Microphone enabled</label>
+          <label class="field-label">Push-to-talk key</label>
+          <input id="set-ptt" type="text" maxlength="12" spellcheck="false">
+        </div>
+        <div class="card">
+          <h3>Launcher</h3>
+          <label class="field-label">Language</label>
+          <select id="set-language"><option value="en">English</option><option value="ar">العربية</option></select>
+          <label class="field-label">Update channel</label>
+          <select id="set-channel"><option value="stable">Stable</option><option value="canary">Canary (early builds)</option></select>
+          <label class="check"><input type="checkbox" id="set-autoupdate"> Automatically check &amp; install updates on launch</label>
+          <button id="set-check-update" class="btn ghost">Check for updates</button>
+          <div id="set-update-status" class="status"></div>
+          <p class="muted">Settings save automatically on this PC. Graphics/audio values are stored now and applied by the game client in phase 2.</p>
+          <div id="set-status" class="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="page-profile" class="page">
+      <h1>Profile</h1>
+      <div class="card profile-card">
+        <div id="profile-avatar" class="avatar">P</div>
+        <div>
+          <label class="field-label">Display name</label>
+          <div class="row"><input id="profile-name" type="text" maxlength="32"><button id="profile-save" class="btn ghost">Save</button></div>
+          <label class="field-label">Link Discord — Discord user ID (for allowlist servers)</label>
+          <div class="row"><input id="profile-discord" type="text" inputmode="numeric" placeholder="e.g. 123456789012345678" spellcheck="false"><button id="profile-discord-save" class="btn ghost">Link</button></div>
+          <p class="muted">Allowlist RP servers check your Discord role when you connect. Find your ID in Discord: Settings → Advanced → Developer Mode, then right-click your name → Copy User ID.</p>
+          <div id="profile-status" class="status"></div>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card"><h3>Playtime</h3><p class="big-num">0h</p><p class="muted">Tracking starts with phase-2 accounts.</p></div>
+        <div class="card"><h3>Favorite servers</h3><p class="big-num" id="profile-favs">0</p></div>
+        <div class="card"><h3>Account</h3><p class="muted">Local profile only in this prototype. 6M accounts / sign-in arrive in phase 2.</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

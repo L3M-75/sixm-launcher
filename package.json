@@ -1,0 +1,52 @@
+{
+  "build": {
+    "appId": "com.l3m75.sixm.launcher",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "oneClick": false,
+      "shortcutName": "SixM",
+      "artifactName": "SixM-Setup.${ext}"
+    },
+    "productName": "SixM",
+    "win": {
+      "target": [
+        "zip",
+        "nsis"
+      ],
+      "legalTrademarks": "SixM"
+    },
+    "copyright": "Copyright \u00a9 2026 L3M-75",
+    "artifactName": "SixM-Launcher-win-x64.${ext}"
+  },
+  "description": "SixM launcher \u2014 original red/black multiplayer-platform launcher for GTA V community servers",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "main": "src/main.js",
+  "name": "sixm-launcher",
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "dist:win": "electron-builder --win zip nsis",
+    "start": "electron .",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "make-update": "node scripts/make-update.js",
+    "bootstrapper": "node scripts/bootstrapper.js",
+    "dist:win:dir": "electron-builder --win dir"
+  },
+  "version": "0.1.1",
+  "author": "L3M-75",
+  "homepage": "https://l3m-75.github.io/sixm/",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/L3M-75/sixm-launcher.git"
+  },
+  "bugs": {
+    "url": "https://github.com/L3M-75/sixm-launcher/issues"
+  }
+}
